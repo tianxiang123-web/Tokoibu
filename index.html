@@ -1,1 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rifai Food Store</title>
+<style>
+/* CSS RESET & BASE */
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+body{background:#f5f5f5;color:#333}
 
+/* LOGIN STYLE */
+.login-page{display:flex;justify-content:center;align-items:center;min-height:100vh;background:linear-gradient(135deg,#ff6b6b,#feca57);padding:20px}
+.login-box{background:#fff;padding:30px;border-radius:15px;box-shadow:0 10px 30px rgba(0,0,0,0.2);width:100%;max-width:350px;text-align:center}
+.login-box h2{color:#ff6b6b;margin-bottom:20px}
+.input-group{margin-bottom:15px;text-align:left}
+.input-group label{font-size:12px;font-weight:bold;color:#666;display:block;margin-bottom:5px}
+.input-group input{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;outline:none}
+.input-group input:focus{border-color:#ff6b6b}
+.btn-login{width:100%;padding:12px;background:#ff6b6b;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;margin-top:10px}
+.error-text{color:red;font-size:12px;margin-top:10px;display:none}
+
+/* DASHBOARD STYLE */
+.app-container{display:none}
+.header{background:#ff6b6b;color:#fff;padding:15px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100;box-shadow:0 2px 10px rgba(0,0,0,0.1)}
+.header h1{font-size:18px}
+.cart-icon{position:relative;font-size:20px;cursor:pointer}
+.badge{position:absolute;top:-5px;right:-8px;background:#feca57;color:#333;font-size:10px;padding:2px 6px;border-radius:50%;font-weight:bold}
+
+.tabs{display:flex;gap:10px;padding:15px;overflow-x:auto;background:#fff}
+.tab-btn{padding:8px 16px;border:1px solid #ff6b6b;border-radius:20px;background:#fff;color:#ff6b6b;white-space:nowrap;cursor:pointer}
+.tab-btn.active{background:#ff6b6b;color:#fff}
+
+.menu-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:15px;padding:15px}
+.card{background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,0.05)}
+.card-img{height:120px;display:flex;align-items:center;justify-content:center;font-size:40px;background:#f9f9f9}
+.card-body{padding:10px}
+.card-title{font-size:14px;font-weight:bold;margin-bottom:4px}
+.card-desc{font-size:11px;color:#888;margin-bottom:8px;height:30px;overflow:hidden}
+.card-footer{display:flex;justify-content:space-between;align-items:center}
+.price{color:#ff6b6b;font-weight:bold;font-size:14px}
+.add-btn{background:#ff6b6b;color:#fff;border:none;padding:5px 10px;border-radius:5px;font-size:12px;cursor:pointer}
+
+/* CART MODAL */
+.modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:200;justify-content:center;align-items:flex-end}
+.modal-content{background:#fff;width:100%;max-height:80vh;overflow-y:auto;border-radius:20px 20px 0 0;padding:20px;animation:slideUp 0.3s}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.cart-item{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eee}
+.total-section{margin-top:20px;padding-top:10px;border-top:2px dashed #ddd}
+.checkout-btn{width:100%;padding:15px;background:#27ae60;color:#fff;border:none;border-radius:10px;font-weight:bold;font-size:16px;margin-top:15px}
+.close-modal{text-align:center;padding:10px;color:#888;cursor:pointer}
+</style>
+</head>
+<body>
+
+<!-- HALAMAN LOGIN -->
+<div class="login-page" id="loginPage">
+    <div class="login-box">
+        <h1 style="font-size:40px;margin-bottom:10px;">🍔</h1>
+        <h2>Rifai Food Store</h2>
+        <form id="loginForm">
+            <div class="input-group">
+                <label>Nama Pengguna</label>
+                <input type="text" id="user" placeholder="Contoh: Rifai" required>
+            </div>
+            <div class="input-group">
+                <label>Kata Sandi</label>
+                <input type="password" id="pass" placeholder="Contoh: admin123" required>
+            </div>
+            <button type="submit" class="btn-login">Masuk Aplikasi</button>
+            <p class="error-text" id="errLogin">Nama atau sandi salah!</p>
+        </form>
+    </div>
+</div>
+
+<!-- HALAMAN UTAMA -->
+<div class="app-container" id="appPage">
+    <div class="header">
+        <h1>🍔 Rifai Store</h1>
+        <div class="cart-icon" onclick="openCart()">
+            🛒 <span class="badge" id="cartCount">0</span>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="filterMenu('all')">Semua</button>
+        <button class="tab-btn" onclick="filterMenu('food')">Makanan</button>
+        <button class="tab-btn" onclick="filterMenu('drink')">Minuman</button>
+    </div>
+
+    <div class="menu-grid" id="menuContainer"></div>
+</div>
+
+<!-- KERANJANG BELANJA -->
+<div class="modal" id="cartModal">
+    <div class="modal-content">
+        <h3>Keranjang Pesanan</h3>
+        <div id="cartList"></div>
+        <div class="total-section">
+            <div style="display:flex;justify-content:space-between;font-weight:bold;font-size:18px">
+                <span>Total:</span>
+                <span id="grandTotal">Rp 0</span>
+            </div>
+            <button class="checkout-btn" onclick="processCheckout()">Bayar Sekarang</button>
+        </div>
+        <div class="close-modal" onclick="closeCart()">Tutup</div>
+    </div>
+</div>
+
+<script>
+// DATA MENU (10 Makanan & 10 Minuman)
+const menu = [
+    {id:1,n:"Nasi Goreng Spesial",d:"Telur, ayam, sayuran",p:25000,c:"food",e:""},
+    {id:2,n:"Mie Goreng Jawa",d:"Bumbu rempah khas",p:20000,c:"food",e:"🍜"},
+    {id:3,n:"Ayam Geprek",d:"Sambal pedas nendang",p:22000,c:"food",e:"🍗"},
+    {id:4,n:"Bakso Beranak",d:"Kuah kaldu sapi gurih",p:18000,c:"food",e:""},
+    {id:5,n:"Sate Ayam Madura",d:"Bumbu kacang kental",p:30000,c:"food",e:"🍢"},
+    {id:6,n:"Pizza Margherita",d:"Keju mozzarella lumer",p:45000,c:"food",e:"🍕"},
+    {id:7,n:"Burger Keju",d:"Daging sapi premium",p:35000,c:"food",e:"🍔"},
+    {id:8,n:"Spaghetti Bolognese",d:"Saus daging tomat",p:38000,c:"food",e:"🍝"},
+    {id:9,n:"Roti Bakar Coklat",d:"Isi coklat keju",p:15000,c:"food",e:"🍞"},
+    {id:10,n:"Indomie Goreng",d:"Plus telur ceplok",p:12000,c:"food",e:""},
+    {id:11,n:"Es Teh Manis",d:"Segar dan dingin",p:5000,c:"drink",e:"🧊"},
+    {id:12,n:"Kopi Hitam",d:"Kopi tubruk panas",p:8000,c:"drink",e:"☕"},
+    {id:13,n:"Jus Jeruk Segar",d:"Peras murni",p:12000,c:"drink",e:"🍊"},
+    {id:14,n:"Es Campur",d:"Sirup, cincau, kolang-kaling",p:15000,c:"drink",e:"🥤"},
+    {id:15,n:"Susu Coklat",d:"Dingin dan manis",p:10000,c:"drink",e:"🥛"},
+    {id:16,n:"Air Mineral",d:"Botol 600ml",p:4000,c:"drink",e:"💧"},
+    {id:17,n:"Jus Alpukat",d:"Kental dengan susu",p:15000,c:"drink",e:""},
+    {id:18,n:"Lemon Tea",d:"Asam segar",p:8000,c:"drink",e:"🍋"},
+    {id:19,n:"Es Kelapa Muda",d:"Daging kelapa asli",p:12000,c:"drink",e:"🥥"},
+    {id:20,n:"Soda Gembira",d:"Soda + sirup merah",p:10000,c:"drink",e:"🫧"}
+];
+
+let cart = [];
+
+// FUNGSI LOGIN
+document.getElementById('loginForm').onsubmit = function(e){
+    e.preventDefault();
+    const u = document.getElementById('user').value;
+    const p = document.getElementById('pass').value;
+    
+    // Validasi Nama: Rifai, Sandi: admin123
+    if(u === 'Rifai' && p === 'admin123'){
+        document.getElementById('loginPage').style.display = 'none';
+        document.getElementById('appPage').style.display = 'block';
+        renderMenu('all');
+    } else {
+        document.getElementById('errLogin').style.display = 'block';
+    }
+};
+
+// RENDER MENU
+function renderMenu(cat){
+    const container = document.getElementById('menuContainer');
+    container.innerHTML = '';
+    
+    // Update tombol aktif
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+
+    const filtered = cat === 'all' ? menu : menu.filter(m => m.c === cat);
+
+    filtered.forEach(item => {
+        container.innerHTML += `
+        <div class="card">
+            <div class="card-img">${item.e}</div>
+            <div class="card-body">
+                <div class="card-title">${item.n}</div>
+                <div class="card-desc">${item.d}</div>
+                <div class="card-footer">
+                    <span class="price">Rp ${item.p.toLocaleString()}</span>
+                    <button class="add-btn" onclick="addToCart(${item.id})">+ Pesan</button>
+                </div>
+            </div>
+        </div>`;
+    });
+}
+
+function filterMenu(c){ renderMenu(c); }
+
+// LOGIKA KERANJANG
+function addToCart(id){
+    const item = menu.find(m => m.id === id);
+    const exist = cart.find(c => c.id === id);
+    
+    if(exist){ exist.qty++; } 
+    else { cart.push({...item, qty:1}); }
+    
+    updateBadge();
+    alert(`✅ ${item.n} masuk keranjang!`);
+}
+
+function updateBadge(){
+    const totalQty = cart.reduce((sum, i) => sum + i.qty, 0);
+    document.getElementById('cartCount').innerText = totalQty;
+}
+
+function openCart(){
+    const list = document.getElementById('cartList');
+    list.innerHTML = '';
+    let total = 0;
+
+    if(cart.length === 0){
+        list.innerHTML = '<p style="text-align:center;padding:20px;color:#888">Keranjang kosong</p>';
+    } else {
+        cart.forEach((item, index) => {
+            const subtotal = item.p * item.qty;
+            total += subtotal;
+            list.innerHTML += `
+            <div class="cart-item">
+                <div>
+                    <b>${item.n}</b><br>
+                    <small>${item.qty} x Rp ${item.p.toLocaleString()}</small>
+                </div>
+                <div style="text-align:right">
+                    <b>Rp ${subtotal.toLocaleString()}</b><br>
+                    <small style="color:red;cursor:pointer" onclick="removeItem(${index})">Hapus</small>
+                </div>
+            </div>`;
+        });
+    }
+    
+    document.getElementById('grandTotal').innerText = 'Rp ' + total.toLocaleString();
+    document.getElementById('cartModal').style.display = 'flex';
+}
+
+function removeItem(index){
+    cart.splice(index, 1);
+    updateBadge();
+    openCart(); // Refresh tampilan modal
+}
+
+function closeCart(){
+    document.getElementById('cartModal').style.display = 'none';
+}
+
+function processCheckout(){
+    if(cart.length === 0) return alert("Keranjang kosong!");
+    alert(" Pesanan berhasil dikirim!\nTerima kasih telah memesan di Rifai Food Store.");
+    cart = [];
+    updateBadge();
+    closeCart();
+}
+</script>
+</body>
+</html>
